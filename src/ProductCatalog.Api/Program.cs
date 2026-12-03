@@ -18,7 +18,7 @@ builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
 
-// Activation de Swagger
+// Swagger activé pour tester l'API localement et dans le conteneur
 app.UseSwagger();
 app.UseSwaggerUI();
 
@@ -27,7 +27,7 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
-    // Création du schéma de la base de données
+    // Attend que la base soit disponible et crée le schéma
     db.Database.EnsureCreated();
 }
 
@@ -39,22 +39,22 @@ app.MapGet("/health", () => Results.Ok(new
 }))
 .WithName("HealthCheck");
 
-// 2. Endpoint : récupérer tous les produits
+// 2. Récupérer tous les produits
 app.MapGet("/api/get-all-products", async (AppDbContext db) =>
     await db.Products.AsNoTracking().ToListAsync())
 .WithName("GetAllProducts");
 
-// 3. Endpoint : ajouter un produit
+// 3. Ajouter un produit
 app.MapPost("/api/create-product", async (Product product, AppDbContext db) =>
 {
     db.Products.Add(product);
     await db.SaveChangesAsync();
 
-    return Results.Created($"/api/create-product/{product.Id}", product);
+    return Results.Created($"/api/products/{product.Id}", product);
 })
 .WithName("CreateProduct");
 
-// 4. Endpoint : récupérer un produit par son ID
+// 4. Récupérer un produit par son ID
 app.MapGet("/api/get-product/{id:int}", async (int id, AppDbContext db) =>
 {
     var product = await db.Products.AsNoTracking()
@@ -72,5 +72,25 @@ app.MapGet("/api/get-product/{id:int}", async (int id, AppDbContext db) =>
 })
 .WithName("GetProductById");
 
-// Démarrage de l'application
+// Action de Suppression ajoutée par mon collaborateur
+app.MapDelete("/api/products/{id:int}", async (int id, AppDbContext db) =>
+{
+    var product = await db.Products.FindAsync(id);
+
+    if (product is null)
+    {
+        return Results.NotFound(new
+        {
+            message = $"Aucun produit trouvé avec l'identifiant {id}."
+        });
+    }
+
+    db.Products.Remove(product);
+    await db.SaveChangesAsync();
+
+    return Results.NoContent();
+})
+.WithName("DeleteProduct");
+// Test des pull requests !!!
 app.Run();
+public partial class Program { }
