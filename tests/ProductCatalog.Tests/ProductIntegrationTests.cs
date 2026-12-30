@@ -1,5 +1,5 @@
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Extensions.Configuration;
 using System.Net;
 using System.Net.Http.Json;
 using ProductCatalog.Api.Models;
@@ -24,15 +24,10 @@ public class ProductIntegrationTests
         _factory = new WebApplicationFactory<Program>()
             .WithWebHostBuilder(builder =>
             {
-                builder.ConfigureAppConfiguration((context, config) =>
-                {
-                    config.AddInMemoryCollection(
-                        new Dictionary<string, string?>
-                        {
-                            ["ConnectionStrings:CatalogDbConnection"] =
-                                connectionString
-                        });
-                });
+                // UseSetting est lu avant Program.cs. Avec ConfigureAppConfiguration,
+                // la valeur arrive trop tard et l'API garde la base LocalDB d'appsettings.json.
+                builder.UseSetting(
+                    "ConnectionStrings:CatalogDbConnection", connectionString);
             });
     }
 
